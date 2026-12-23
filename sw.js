@@ -1,6 +1,6 @@
 // Keeps the whole app on the phone so it opens with no signal.
 // If you ever change a file here, raise the number so phones pick up the new copy.
-const CACHE = 'vlr-app-3';
+const CACHE = 'vlr-app-1.3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'slab.woff2', 'tesseract.min.js', 'worker.min.js', 'zxing.js', 'zxing_reader.wasm',
   'tesseract-core-simd-lstm.js', 'tesseract-core-simd-lstm.wasm', 'eng.traineddata.gz'];
 self.addEventListener('install', e => e.waitUntil(

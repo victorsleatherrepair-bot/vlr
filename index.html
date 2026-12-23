@@ -33,6 +33,7 @@ header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--hide2),v
 header::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:2px;background:var(--seam)}
 .bar1,#visitline{max-width:560px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font-size:20px;white-space:nowrap}
+#ver{font:400 14px/1 -apple-system,system-ui,"Segoe UI",sans-serif;color:#e9dfd8}
 #state{white-space:nowrap;min-height:44px;font-size:15px;padding:0 14px;border-radius:99px;border:1px solid #6d5a4e;background:transparent;color:#fff}
 #state.wait{background:var(--thread);border-color:var(--thread);color:var(--hide)}
 #visitline{margin-top:0;font-size:15px;color:#e9dfd8}
@@ -91,7 +92,7 @@ h2{font-size:23px}
 </head>
 <body>
 <header>
-  <div class="bar1"><h1>Victor's Leather Repair</h1><button id="state" type="button">Starting</button></div>
+  <div class="bar1"><h1>Victor's Leather Repair <span id="ver"></span></h1><button id="state" type="button">Starting</button></div>
   <div id="visitline" hidden><span id="v1"></span><button type="button" id="vedit">Change visit</button></div>
 </header>
 <main>
@@ -158,6 +159,7 @@ h2{font-size:23px}
 
 <script>
 'use strict';
+const VERSION='1.3'; // raise this and the number in sw.js together, every time the app changes
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -257,7 +259,7 @@ async function refresh(loud){
     else if(loud)toast(r.error)}
   catch(e){if(loud)toast('No signal. Using the lists already on this phone.')}
 }
-$('again').onclick=()=>refresh(true);
+$('again').onclick=()=>{refresh(true);navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})};
 
 /* ---------- visit ---------- */
 function fillLists(){
@@ -452,6 +454,7 @@ $('shots').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)re
 $('shots').onclick=e=>{const b=e.target.closest('[data-x]');if(b){shots.splice(+b.dataset.x,1);drawShots()}};
 
 /* ---------- start ---------- */
+$('ver').textContent='v'+VERSION;
 function open(){
   $('connect').hidden=!!conn;$('work').hidden=!conn;
   if(!conn){state();$('inst').hidden=!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);return}
