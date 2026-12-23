@@ -4,111 +4,156 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#2a1f1a">
 <title>VLR Repairs</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="VLR">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-:root{--bg:#f4f4ee;--card:#fff;--ink:#1d2118;--mute:#5d6354;--line:#d3d6c6;--dark:#2b3320;--green:#4a5a22;--sage:#dfe3a8;--red:#a8231a;--amber:#fff0c2}
-*{box-sizing:border-box}
+@font-face{font-family:Slab;src:url(slab.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{color-scheme:light;--hide:#2a1f1a;--hide2:#3a2c25;--thread:#e0ad55;--bench:#e6e9e3;--paper:#fff;--ink:#1f1a17;--soft:#5f5a55;--line:#cfd3ca;--edge:#8d9186;--moss:#3f5a2a;--moss2:#eef3e6;--red:#a3271c;
+--seam:repeating-linear-gradient(90deg,var(--thread) 0 9px,transparent 9px 15px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,system-ui,sans-serif;padding-bottom:calc(110px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
-header{position:sticky;top:0;z-index:5;background:var(--dark);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-header b{font-size:20px}
-#state{border:0;border-radius:99px;padding:0 16px;min-height:44px;font:600 15px/1.2 -apple-system,system-ui,sans-serif;background:#46523a;color:#fff}
-#state.wait{background:var(--sage);color:var(--ink)}
-main{max-width:560px;margin:0 auto;padding:14px 16px}
-section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-h2{font-size:19px;margin:0 0 12px}
-label,.lab{display:block;font-size:15px;color:var(--mute);margin:0 0 12px}
-input,select,textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:17px;color:var(--ink);background:#fff;border:1px solid #9da38c;border-radius:10px;padding:10px 12px;min-height:50px}
-input[type=file]{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-button,.btn{font:600 17px/1.2 -apple-system,system-ui,sans-serif;min-height:52px;border-radius:12px;border:1px solid #9da38c;background:#fff;color:var(--ink);padding:10px 16px;cursor:pointer}
-.btn{display:flex;align-items:center;justify-content:center;text-align:center;margin:0}
-.main{background:var(--green);border-color:var(--green);color:#fff}
-.btn.big{min-height:76px;font-size:20px;width:100%}
-.btn:focus-within,button:focus-visible{outline:3px solid #8fa04b;outline-offset:2px}
-#reps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 14px}
-#reps button{text-align:left;font-size:16px;min-height:62px;padding:8px 12px}
-#reps button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
-#reps button[aria-pressed=true]::before{content:'✓ '}
-#tagimg{width:100%;max-height:240px;object-fit:contain;background:#e9eae0;border-radius:10px;margin-top:12px;display:block}
-.say{font-size:15px;color:var(--mute);margin:10px 0}
+body{margin:0;background:var(--bench);color:var(--ink);font:17px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;padding-bottom:calc(112px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
+h1,h2,.num{font-family:Slab,Georgia,serif;font-weight:600;margin:0;line-height:1.15}
+button,.btn{font:600 17px/1.2 -apple-system,system-ui,"Segoe UI",sans-serif;min-height:52px;border-radius:10px;border:1px solid var(--edge);background:var(--paper);color:var(--ink);padding:8px 16px;cursor:pointer;transition:transform .12s,background-color .12s}
+button:active,.btn:active{transform:scale(.97)}
+button:disabled{opacity:.55}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;margin:0}
+:focus-visible,.btn:focus-within{outline:3px solid var(--thread);outline-offset:2px}
+input,select,textarea{display:block;width:100%;margin-top:6px;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:10px;padding:11px 12px;min-height:52px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0;margin:0}
+label,.lab{display:block;font-size:15px;color:var(--soft)}
+/* leather header with one stitched seam */
+header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--hide2),var(--hide));color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 17px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:2px;background:var(--seam)}
+.bar1,#visitline{max-width:560px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:20px;white-space:nowrap}
+#state{white-space:nowrap;min-height:44px;font-size:15px;padding:0 14px;border-radius:99px;border:1px solid #6d5a4e;background:transparent;color:#fff}
+#state.wait{background:var(--thread);border-color:var(--thread);color:var(--hide)}
+#visitline{margin-top:0;font-size:15px;color:#e9dfd8}
+#visitline span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vedit{min-height:44px;font-size:15px;padding:0 0 0 12px;border:0;background:none;color:var(--thread);white-space:nowrap}
+main{max-width:560px;margin:0 auto;padding:16px 12px}
+.sheet{background:var(--paper);border-radius:6px;box-shadow:0 1px 0 #b9beb3,0 8px 24px -16px #2a1f1a80;margin-bottom:24px}
+.sheet>section,.pad{padding:24px 16px}
+.sheet>section+section{border-top:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+h2{font-size:23px}
+.ok{font-size:15px;color:var(--soft)}
+.ok.done{color:var(--moss);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.main{background:var(--moss);border-color:var(--moss);color:#fff}
+.big{min-height:84px;font-size:20px;width:100%}
+.big svg,.add svg{width:28px;height:28px;flex:none}
+#tagbox.has .big{min-height:52px;font-size:17px;background:var(--paper);color:var(--moss)}
+#tagimg{width:100%;max-height:220px;object-fit:contain;background:var(--bench);border-radius:8px;margin-bottom:12px;display:block}
+.say{font-size:15px;color:var(--soft);margin:12px 0}
 .say.bad{color:var(--red);font-weight:600}
 #nums{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-#nums button{min-height:44px;padding:6px 14px;border-radius:99px}
-.shots{display:flex;gap:10px;margin:4px 0 14px;align-items:center;flex-wrap:wrap}
-.shots .th{position:relative}.shots img{width:76px;height:76px;object-fit:cover;border-radius:10px;display:block}
-.shots .th button{position:absolute;top:-10px;right:-10px;min-height:44px;width:44px;padding:0;border-radius:50%;background:var(--red);color:#fff;border:2px solid #fff}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:5}
-.bar div{max-width:528px;margin:auto;display:flex;gap:10px}.bar .main{flex:1;font-size:19px}
-.row{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.row>div{flex:1;min-width:0}.row small{display:block;color:var(--mute);font-size:14px}
-.row button{min-height:44px;font-size:15px;padding:6px 12px}
-.tag{font-size:14px;font-weight:600;white-space:nowrap}.tag.w{background:var(--amber);border-radius:99px;padding:3px 10px}
-#visitline{display:flex;justify-content:space-between;align-items:center;gap:10px}
-#visitline small{display:block;color:var(--mute)}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));max-width:528px;margin:auto;background:var(--dark);color:#fff;border-radius:12px;padding:14px 16px;z-index:9;font-weight:600}
+#nums button{min-height:44px;padding:6px 14px}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.picks button{position:relative;text-align:left;font-size:16px;min-height:62px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+.picks small{font-size:14px;font-weight:400;color:var(--soft);flex:none}
+/* a chosen button turns to leather, stitched around the edge */
+.picks button[aria-pressed=true]{background:var(--hide);border-color:var(--hide);color:#fff}
+.picks button[aria-pressed=true]::after{content:"";position:absolute;inset:4px;border:1.5px dashed var(--thread);border-radius:6px;pointer-events:none}
+.picks button[aria-pressed=true] small{color:#e9dfd8}
+.under{margin-top:14px}
+#shots{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.th{position:relative;aspect-ratio:1}
+.th img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}
+.th button{position:absolute;top:-8px;right:-8px;width:44px;min-height:44px;padding:0;border:0;background:none;display:grid;place-items:center}
+.th button::before{content:"×";width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;border:2px solid #fff;font-size:20px;line-height:23px;text-align:center}
+.add{aspect-ratio:1;min-height:0;padding:0;border:2px dashed var(--edge);background:var(--moss2);color:var(--moss);border-radius:8px}
+.price{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.price label{position:relative;flex:0 0 150px}
+.price label::before{content:"$";position:absolute;left:14px;top:50%;transform:translateY(-50%);font:600 30px Slab,Georgia,serif;color:var(--ink)}
+#price{margin:0;font:600 32px/1 Slab,Georgia,serif;font-variant-numeric:lining-nums;padding-left:38px;min-height:64px}
+.price p{margin:0;font-size:15px;color:var(--soft)}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:5}
+.dock div{max-width:536px;margin:auto;display:flex;gap:10px}
+.dock .main{flex:1;font-size:20px;min-height:58px}
+#sum{margin:0 0 8px;font-size:15px;color:var(--soft)}
+.row{display:flex;gap:10px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.row>div{flex:1;min-width:0}.row b{display:block}.row small{display:block;color:var(--soft);font-size:15px}
+.row button{min-height:44px;font-size:15px;padding:6px 14px}
+.tag{font-size:15px;font-weight:600;white-space:nowrap;color:var(--moss)}.tag.w{color:#7a4b00}
+.foot{text-align:center;padding:0 0 12px}
+.foot button{font-size:15px;min-height:44px;background:none}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));max-width:536px;margin:auto;background:var(--hide);color:#fff;border-radius:10px;padding:15px 16px;z-index:9;font-weight:600;border-left:5px solid var(--thread)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><b>VLR Repairs</b><button id="state" type="button">Starting</button></header>
+<header>
+  <div class="bar1"><h1>Victor's Leather Repair</h1><button id="state" type="button">Starting</button></div>
+  <div id="visitline" hidden><span id="v1"></span><button type="button" id="vedit">Change visit</button></div>
+</header>
 <main>
 
-<section id="connect" hidden>
+<div class="sheet pad" id="connect" hidden>
   <h2>Connect this phone</h2>
   <p class="say" id="inst" hidden>First add this page to the Home Screen: tap Share, then Add to Home Screen. Then open the VLR icon and connect there.</p>
-  <label>Phone setup key<textarea id="key" rows="4" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/…"></textarea></label>
-  <button type="button" class="main" id="join" style="width:100%">Connect</button>
+  <label class="under">Phone setup key<textarea id="key" rows="4" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/…"></textarea></label>
+  <button type="button" class="main under" id="join" style="width:100%">Connect</button>
   <p class="say" id="joinmsg" role="status">Paste the key from the office. You need signal for this step only.</p>
-</section>
+</div>
 
 <div id="work" hidden>
-<section>
-  <div id="visitline"><div><b id="v1"></b><small id="v2"></small></div><button type="button" id="vedit">Change visit</button></div>
-  <div id="visit" hidden>
-    <h2>Visit</h2>
-    <label>Date<input type="date" id="date"></label>
-    <label>Client<select id="client"></select></label>
-    <label>Location<select id="loc"></select></label>
-    <label id="locolab" hidden>Location name<input id="loco"></label>
-    <button type="button" class="main" id="vdone" style="width:100%">Start this visit</button>
-    <p class="say bad" id="vmsg" role="alert" hidden></p>
-  </div>
-</section>
+<div class="sheet pad" id="visit" hidden>
+  <h2>Where are you working?</h2>
+  <p class="say">Choose the client on each piece, so one visit can cover all of them.</p>
+  <label>Location<select id="loc"></select></label>
+  <label id="locolab" class="under" hidden>Location name<input id="loco"></label>
+  <label class="under">Date<input type="date" id="date"></label>
+  <button type="button" class="main under" id="vdone" style="width:100%">Start this visit</button>
+  <p class="say bad" id="vmsg" role="alert" hidden></p>
+</div>
 
-<div id="piece" hidden>
-<section>
-  <h2 id="ptitle">New piece</h2>
-  <label class="btn main big" id="tagbtn"><input type="file" id="tag" accept="image/*" capture="environment"><span id="tagtxt">Take photo of tag</span></label>
+<div class="sheet" id="piece" hidden>
+<section id="tagbox">
+  <div class="top"><h2 id="ptitle">Tag</h2><span class="ok" id="k1"></span></div>
   <img id="tagimg" alt="Tag photo" hidden>
-  <p class="say" id="ocr" role="status">Fill the picture with the printed part of the tag.</p>
+  <label class="btn main big"><input type="file" id="tag" accept="image/*" capture="environment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="tagtxt">Photograph the tag</span></label>
+  <p class="say" id="ocr" role="status"></p>
   <div id="nums"></div>
   <div class="two">
     <label>Card #<input id="card" inputmode="numeric" autocomplete="off"></label>
     <label>SKU<input id="sku" inputmode="numeric" autocomplete="off"></label>
   </div>
-  <label style="margin:0">Item type<input id="item" list="items" autocapitalize="characters" autocomplete="off" autocorrect="off"></label><datalist id="items"></datalist>
+  <label>Item type<input id="item" list="items" autocapitalize="characters" autocomplete="off" autocorrect="off"></label><datalist id="items"></datalist>
+</section>
+<section id="whobox">
+  <div class="top"><h2>Client</h2><span class="ok" id="k2"></span></div>
+  <div class="picks" id="who"></div>
+  <label id="clolab" class="under" hidden>Client name<input id="clo" autocomplete="off"></label>
+</section>
+<section id="repbox">
+  <div class="top"><h2>Repairs</h2><span class="ok" id="k3"></span></div>
+  <div class="picks" id="reps"></div>
+  <label class="under">Other repair<input id="other" placeholder="Example: reattach skirt" autocomplete="off"></label>
 </section>
 <section>
-  <h2>Repairs</h2>
-  <div id="reps"></div>
-  <label>Other repair<input id="other" placeholder="Example: reattach skirt" autocomplete="off"></label>
-  <span class="lab" style="margin-bottom:6px">Photos of the repair (optional, up to 2)</span>
-  <div class="shots" id="shots"></div>
-  <div class="two">
-    <label>Price<input id="price" inputmode="decimal" autocomplete="off"></label>
-    <label>Notes to office<input id="notes" autocomplete="off"></label>
-  </div>
+  <div class="top"><h2>Repair photos</h2><span class="ok" id="k4"></span></div>
+  <div id="shots"></div>
+</section>
+<section>
+  <div class="top"><h2>Price</h2></div>
+  <div class="price"><label aria-label="Price"><input id="price" inputmode="decimal" autocomplete="off"></label><p id="pnote"></p></div>
+  <label>Notes to the office<input id="notes" autocomplete="off"></label>
 </section>
 </div>
 
-<section id="logbox"><h2>Pieces on this phone</h2><p class="say" id="logmsg"></p><div id="log"></div></section>
-<p class="say" style="text-align:center"><span id="ready"></span><br><button type="button" id="again" style="margin-top:10px;font-size:15px;min-height:44px">Update lists and prices</button></p>
+<div class="sheet pad"><div class="top" style="margin-bottom:6px"><h2>Pieces on this phone</h2></div><p id="sum"></p><p class="say" id="logmsg" style="margin-top:0"></p><div id="log"></div></div>
+<div class="foot"><p class="say" id="ready"></p><button type="button" id="again">Update lists and prices</button></div>
 </div>
 </main>
-<div class="bar" id="bar" hidden><div><button type="button" id="clear">Clear</button><button type="button" class="main" id="save">Send</button></div></div>
+<div class="dock" id="bar" hidden><div><button type="button" id="clear">Clear</button><button type="button" class="main" id="save">Send piece</button></div></div>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -127,8 +172,9 @@ const kv=k=>run('kv','readonly',s=>s.get(k)),setKv=(k,v)=>run('kv','readwrite',s
 const allPieces=()=>run('pieces','readonly',s=>s.getAll()),getPiece=id=>run('pieces','readonly',s=>s.get(id));
 const putPiece=p=>run('pieces','readwrite',s=>s.put(p)),delPiece=id=>run('pieces','readwrite',s=>s.delete(id));
 
+const FIELDS=['card','sku','item','other','notes','price','clo'];
 let conn=null,cfg=null,visit=null;       // key, lists from the office, current visit
-let picked=new Set(),tagPhoto='',shots=[],priceTouched=false,editing=null,saving=false,ocrRun=0,pieceRun=0;
+let who='',picked=new Set(),tagPhoto='',shots=[],priceTouched=false,editing=null,saving=false,ocrRun=0,pieceRun=0;
 
 let toastT;const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,3500)};
 
@@ -171,24 +217,26 @@ function state(sendingN){
   const s=$('state');
   if(!conn){s.textContent='Not connected';s.className='';return}
   s.className=waiting?'wait':'';
-  s.textContent=sendingN?'Sending '+sendingN+'…':waiting?waiting+' waiting. Send now':'All sent';
+  s.textContent=sendingN?'Sending '+sendingN+'…':waiting?waiting+' waiting':'All sent';
 }
 async function list(){
   const ps=(await allPieces()).sort((a,b)=>b.made-a.made);
   for(const p of ps)if(p.sent&&Date.now()-p.sent>14*864e5)await delPiece(p.id);
   waiting=ps.filter(p=>!p.sent).length;state();
-  $('logmsg').textContent=!ps.length?'Nothing yet.':lastErr==='key'?'The setup key was replaced. Ask the office for the new one.':waiting?waiting+' waiting. They send by themselves when there is signal and this app is open.':'Everything here has reached the office.';
-  $('log').innerHTML=ps.slice(0,60).map(p=>`<div class="row"><div><b>Card ${esc(p.card||'none')}</b><small>${esc(us(p.date))} · ${esc(p.client)} · $${esc(p.price)}</small><small>${esc(p.label)}</small>${p.error&&!p.sent?`<small style="color:var(--red)">${esc(p.error)}</small>`:''}</div>${p.sent?'<span class="tag">Sent ✓</span>':`<button type="button" data-edit="${esc(p.id)}">Fix</button><span class="tag w">Waiting</span>`}</div>`).join('');
+  $('logmsg').textContent=!ps.length?'Nothing yet.':lastErr==='key'?'The setup key was replaced. Ask the office for the new one.':waiting?waiting+' waiting. They send by themselves when there is signal and this app is open. To send now, tap the gold button at the top.':'Everything here has reached the office.';
+  const day=visit?visit.date:ymd(),n={};ps.filter(p=>p.date===day).forEach(p=>n[p.client]=(n[p.client]||0)+1);
+  $('sum').textContent=Object.keys(n).length?us(day)+': '+Object.entries(n).map(([k,v])=>k+' '+v).join(', '):'';
+  $('log').innerHTML=ps.slice(0,60).map(p=>`<div class="row"><div><b>${esc(p.client)}</b><small>Card ${esc(p.card||'none')}, $${esc(p.price)}</small><small>${esc(p.label)}</small><small>${esc(us(p.date))}</small>${p.error&&!p.sent?`<small style="color:var(--red)">${esc(p.error)}</small>`:''}</div>${p.sent?'<span class="tag">Sent ✓</span>':`<button type="button" data-edit="${esc(p.id)}">Fix</button><span class="tag w">Waiting</span>`}</div>`).join('');
 }
 $('state').onclick=()=>{if(conn){toast(waiting?'Sending…':'Nothing is waiting');sync(true)}};
 $('log').onclick=async e=>{const b=e.target.closest('[data-edit]');if(!b)return;
   if(busyId===b.dataset.edit){toast('That piece is being sent right now');return}
   if(dirty()&&!confirm('Drop the piece you are working on?'))return;
   const p=await getPiece(b.dataset.edit);if(!p||p.sent)return;
-  editing=p.id;visit={date:p.date,client:p.client,loc:p.location};showVisit();
-  resetPiece(true);picked=new Set(p.codes?p.codes.split(','):[]);tagPhoto=p.tagPhoto;shots=[...p.repairPhotos];
+  editing=p.id;visit={date:p.date,loc:p.location};showVisit();
+  resetPiece(true);setWho(p.client);picked=new Set(p.codes?p.codes.split(','):[]);tagPhoto=p.tagPhoto;shots=[...p.repairPhotos];
   for(const k of['card','sku','item','other','notes','price'])$(k).value=p[k];priceTouched=true;
-  drawReps();drawShots();showTag();keep();$('ptitle').textContent='Fix a waiting piece';$('clear').textContent='Delete';scrollTo(0,0)};
+  drawWho();drawReps();drawShots();showTag();keep();$('ptitle').textContent='Fix this piece';$('clear').textContent='Delete';scrollTo(0,0)};
 
 /* ---------- connect ---------- */
 $('join').onclick=async()=>{
@@ -213,30 +261,43 @@ $('again').onclick=()=>refresh(true);
 
 /* ---------- visit ---------- */
 function fillLists(){
-  const keep=[$('client').value,$('loc').value],o=(a,f)=>`<option value="">${f}</option>`+a.map(x=>`<option>${esc(x)}</option>`).join('');
-  $('client').innerHTML=o(cfg.clients,'Choose client');$('loc').innerHTML=o(cfg.locations,'Choose location')+'<option value="*">Other location…</option>';
-  $('client').value=keep[0];$('loc').value=keep[1];
+  const keep=$('loc').value;
+  $('loc').innerHTML='<option value="">Choose location</option>'+cfg.locations.map(x=>`<option>${esc(x)}</option>`).join('')+'<option value="*">Other location…</option>';
+  $('loc').value=keep;
   $('items').innerHTML=cfg.items.map(x=>`<option value="${esc(x)}">`).join('');
 }
 function showVisit(edit){
   const on=!!visit&&!edit;
   $('visit').hidden=on;$('visitline').hidden=!on;$('piece').hidden=!on;$('bar').hidden=!on;
-  if(on){$('v1').textContent=visit.client;$('v2').textContent=us(visit.date)+' · '+visit.loc;return}
+  if(on){$('v1').textContent=visit.loc+(visit.date===ymd()?'':', '+us(visit.date));return}
   $('date').value=visit?visit.date:ymd();
-  if(visit){$('client').value=visit.client;$('loc').value=cfg.locations.includes(visit.loc)?visit.loc:'*';$('loco').value=visit.loc}
+  if(visit){$('loc').value=cfg.locations.includes(visit.loc)?visit.loc:'*';$('loco').value=visit.loc}
   $('locolab').hidden=$('loc').value!=='*';
 }
 $('loc').onchange=()=>{$('locolab').hidden=$('loc').value!=='*';if(!$('locolab').hidden){$('loco').value='';$('loco').focus()}};
-$('vedit').onclick=()=>showVisit(true);
+$('vedit').onclick=()=>{showVisit(true);scrollTo(0,0)};
 $('vdone').onclick=()=>{
   const loc=$('loc').value==='*'?$('loco').value.trim():$('loc').value,m=$('vmsg');
-  const miss=!$('date').value?'Choose the date.':!$('client').value?'Choose the client.':!loc?'Choose the location.':'';
+  const miss=!loc?'Choose the location.':!$('date').value?'Choose the date.':'';
   m.textContent=miss;m.hidden=!miss;if(miss)return;
-  visit={date:$('date').value,client:$('client').value,loc};setKv('visit',visit);showVisit();
+  visit={date:$('date').value,loc};setKv('visit',visit);showVisit();list();scrollTo(0,0);
 };
 
 /* ---------- piece ---------- */
-function drawReps(){$('reps').innerHTML=cfg.repairs.map(r=>`<button type="button" data-c="${esc(r.code)}" aria-pressed="${picked.has(r.code)}">${esc(r.name)}</button>`).join('')}
+/* The client belongs to the piece and always starts empty, because pieces come in random order. */
+const client=()=>who==='*'?$('clo').value.trim():who;
+function setWho(name){who=!name?'':cfg.clients.includes(name)?name:'*';$('clo').value=who==='*'?name:''}
+function drawWho(){$('who').innerHTML=[...cfg.clients.map(c=>[c,c]),['*','Other…']].map(([v,t])=>`<button type="button" data-w="${esc(v)}" aria-pressed="${who===v}">${esc(t)}</button>`).join('');$('clolab').hidden=who!=='*'}
+$('who').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;who=who===b.dataset.w?'':b.dataset.w;drawWho();if(who==='*')$('clo').focus()};
+function drawReps(){$('reps').innerHTML=cfg.repairs.map(r=>`<button type="button" data-c="${esc(r.code)}" aria-pressed="${picked.has(r.code)}"><span>${esc(r.name)}</span><small>$${esc(r.price)}</small></button>`).join('')}
+function marks(){
+  const m=(id,ok,yes,no)=>{$(id).textContent=ok?yes:no;$(id).className='ok'+(ok?' done':'')};
+  m('k1',$('card').value.trim()||$('sku').value.trim(),'Done ✓','Card # or SKU needed');m('k2',client(),'Done ✓','Choose one');
+  const n=picked.size+($('other').value.trim()?1:0);m('k3',n,n+' chosen ✓','Tap all that apply');
+  m('k4',shots.length,shots.length+' of 4','Optional, up to 4');$('tagbox').classList.toggle('has',!!tagPhoto);
+  const several=n>1&&!/^add/i.test(cfg.several);
+  $('pnote').textContent=!n?'Fills in when you choose a repair.':priceTouched?'You set this price.':several?'Charged once, at the highest repair. Tap to change it.':'Tap to change it.';
+}
 const reps=()=>cfg.repairs.filter(r=>picked.has(r.code));
 function autoPrice(){
   if(priceTouched)return;
@@ -244,26 +305,26 @@ function autoPrice(){
   $('price').value=!l.length?'':/^add/i.test(cfg.several)?l.reduce((a,b)=>a+b,0):Math.max(...l);
 }
 $('reps').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;picked.has(c)?picked.delete(c):picked.add(c);b.setAttribute('aria-pressed',picked.has(c));autoPrice()};
-$('other').oninput=autoPrice;$('price').oninput=()=>{priceTouched=$('price').value.trim()!==''};
-const dirty=()=>!!(tagPhoto||shots.length||picked.size||$('card').value||$('sku').value||$('other').value);
-function showTag(){$('tagimg').hidden=!tagPhoto;if(tagPhoto)$('tagimg').src=tagPhoto;else $('tagimg').removeAttribute('src');$('tagtxt').textContent=tagPhoto?'Retake tag photo':'Take photo of tag'}
-function drawShots(){$('shots').innerHTML=shots.map((s,i)=>`<div class="th"><img src="${s}" alt="Repair photo ${i+1}"><button type="button" data-x="${i}" aria-label="Remove photo ${i+1}">×</button></div>`).join('')+(shots.length<2?'<label class="btn"><input type="file" id="shot" accept="image/*" capture="environment">Add photo</label>':'')}
+$('other').oninput=autoPrice;$('price').oninput=()=>{priceTouched=$('price').value.trim()!=='';if(!priceTouched)marks()};
+const dirty=()=>!!(tagPhoto||who||shots.length||picked.size||$('card').value||$('sku').value||$('other').value);
+function showTag(){$('tagimg').hidden=!tagPhoto;if(tagPhoto)$('tagimg').src=tagPhoto;else $('tagimg').removeAttribute('src');$('tagtxt').textContent=tagPhoto?'Retake the tag photo':'Photograph the tag'}
+function drawShots(){$('shots').innerHTML=shots.map((s,i)=>`<div class="th"><img src="${s}" alt="Repair photo ${i+1}"><button type="button" data-x="${i}" aria-label="Remove photo ${i+1}"></button></div>`).join('')+(shots.length<4?'<label class="btn add" aria-label="Add a repair photo"><input type="file" id="shot" accept="image/*" capture="environment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></label>':'')}
 function say(t,bad){$('ocr').textContent=t;$('ocr').className='say'+(bad?' bad':'')}
 function resetPiece(keepEdit){
-  ocrRun++;pieceRun++;if(!keepEdit)editing=null;picked=new Set();tagPhoto='';shots=[];priceTouched=false;
-  for(const k of['card','sku','item','other','notes','price'])$(k).value='';
-  $('nums').innerHTML='';say('Fill the picture with the printed part of the tag.');$('ptitle').textContent='New piece';$('clear').textContent='Clear';
-  drawReps();drawShots();showTag();keep();
+  ocrRun++;pieceRun++;if(!keepEdit)editing=null;who='';picked=new Set();tagPhoto='';shots=[];priceTouched=false;
+  for(const k of FIELDS)$(k).value='';
+  $('nums').innerHTML='';say('Fill the picture with the printed part of the tag.');$('ptitle').textContent='Tag';$('clear').textContent='Clear';
+  drawWho();drawReps();drawShots();showTag();keep();
 }
 /* The piece being typed survives if the iPhone closes the app (this can happen while the camera is open). */
-let keepT;const FIELDS=['card','sku','item','other','notes','price'];
-function keep(){clearTimeout(keepT);keepT=setTimeout(()=>setKv('draft',dirty()?{visit,editing,picked:[...picked],tagPhoto,shots,priceTouched,f:FIELDS.map(k=>$(k).value)}:null).catch(()=>{}),250)}
+let keepT;
+function keep(){marks();clearTimeout(keepT);keepT=setTimeout(()=>setKv('draft',dirty()?{visit,editing,who,picked:[...picked],tagPhoto,shots,priceTouched,f:FIELDS.map(k=>$(k).value)}:null).catch(()=>{}),250)}
 async function restore(){
   const d=await kv('draft');if(!d||!d.visit)return;
   if(d.editing){const p=await getPiece(d.editing);if(!p||p.sent)return}
-  visit=d.visit;showVisit();resetPiece();editing=d.editing;picked=new Set(d.picked);tagPhoto=d.tagPhoto;shots=d.shots;priceTouched=d.priceTouched;
-  FIELDS.forEach((k,i)=>$(k).value=d.f[i]);drawReps();drawShots();showTag();keep();
-  if(editing){$('ptitle').textContent='Fix a waiting piece';$('clear').textContent='Delete'}
+  visit=d.visit;showVisit();resetPiece();editing=d.editing;who=d.who||'';picked=new Set(d.picked);tagPhoto=d.tagPhoto;shots=d.shots;priceTouched=d.priceTouched;
+  FIELDS.forEach((k,i)=>$(k).value=d.f[i]||'');drawWho();drawReps();drawShots();showTag();keep();
+  if(editing){$('ptitle').textContent='Fix this piece';$('clear').textContent='Delete'}
 }
 $('piece').addEventListener('input',()=>keep());$('piece').addEventListener('click',()=>keep());
 $('clear').onclick=async()=>{
@@ -272,20 +333,21 @@ $('clear').onclick=async()=>{
 };
 $('save').onclick=async()=>{
   if(saving)return;
-  const need=(t,id)=>{toast(t);$(id).scrollIntoView({block:'center'})};
+  const need=(t,id)=>{toast(t);$(id).scrollIntoView({block:id==='price'||id==='card'?'center':'start'});if(id!=='card'&&id!=='price')scrollBy(0,-130)};
   if(!$('card').value.trim()&&!$('sku').value.trim())return need('Enter the card # or SKU','card');
-  if(!picked.size&&!$('other').value.trim())return need('Tap at least one repair','reps');
+  if(!client())return need('Choose the client for this piece','whobox');
+  if(!picked.size&&!$('other').value.trim())return need('Tap at least one repair','repbox');
   const price=Number($('price').value.replace(/[$,]/g,''));
   if(!(price>=0)||$('price').value.trim()==='')return need('Check the price','price');
   saving=true;$('save').disabled=true;
   try{
     const old=editing?await getPiece(editing):null,card=$('card').value.trim();
     if(!old&&card&&(await allPieces()).some(p=>p.card===card&&p.date===visit.date)&&!confirm('Card '+card+' is already on this visit. Send it again?'))return;
-    const p={id:old?old.id:uid(),made:old?old.made:Date.now(),date:visit.date,client:visit.client,location:visit.loc,card,sku:$('sku').value.trim(),item:$('item').value.trim().toUpperCase(),
+    const p={id:old?old.id:uid(),made:old?old.made:Date.now(),date:visit.date,client:client(),location:visit.loc,card,sku:$('sku').value.trim(),item:$('item').value.trim().toUpperCase(),
       codes:reps().map(r=>r.code).join(','),other:$('other').value.trim(),price,notes:$('notes').value.trim(),tagPhoto,repairPhotos:shots,
       label:[...reps().map(r=>r.name),$('other').value.trim()].filter(Boolean).join(', '),sent:0,error:''};
-    await putPiece(p);                       // saved on the phone first, always
-    resetPiece();await list();scrollTo(0,0);toast('Saved. Ready for the next piece.');sync();
+    const name=p.client;await putPiece(p);     // saved on the phone first, always
+    resetPiece();await list();scrollTo(0,0);toast(name+' piece saved. Ready for the next one.');sync();
   }catch(e){toast('The phone could not save this piece: '+(e.message||e))}
   finally{saving=false;$('save').disabled=false}
 };
@@ -293,7 +355,7 @@ $('save').onclick=async()=>{
 /* ---------- photos and tag reading, all on the phone ---------- */
 function loadImg(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{ok(i);setTimeout(()=>URL.revokeObjectURL(u),1000)};i.onerror=()=>no(new Error('Could not open the photo'));i.src=u})}
 function draw(i,max){const s=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*s);c.height=Math.round(i.naturalHeight*s);c.getContext('2d',{willReadFrequently:true}).drawImage(i,0,0,c.width,c.height);return c}
-const small=i=>draw(i,1400).toDataURL('image/jpeg',.72);
+const small=(i,max=1400,q=.72)=>draw(i,max).toDataURL('image/jpeg',q);
 function sharpen(c){ // gray with stretched contrast reads better
   const x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height),p=d.data,h=new Uint32Array(256),n=p.length/4;
   for(let i=0;i<p.length;i+=4){const v=(p[i]*.299+p[i+1]*.587+p[i+2]*.114)|0;p[i]=v;h[v]++}
@@ -330,7 +392,7 @@ $('tag').onchange=async e=>{
 };
 let box='card';for(const k of['card','sku'])$(k).onfocus=()=>box=k;
 $('nums').onclick=e=>{const b=e.target.closest('[data-n]');if(b)$(box).value=b.dataset.n};
-$('shots').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const me=pieceRun;try{const s=small(await loadImg(f));if(me!==pieceRun)return;shots.push(s);drawShots();keep()}catch(x){toast(x.message)}};
+$('shots').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const me=pieceRun;try{const s=small(await loadImg(f),1200,.68);if(me!==pieceRun||shots.length>3)return;shots.push(s);drawShots();keep()}catch(x){toast(x.message)}};
 $('shots').onclick=e=>{const b=e.target.closest('[data-x]');if(b){shots.splice(+b.dataset.x,1);drawShots()}};
 
 /* ---------- start ---------- */
@@ -341,11 +403,13 @@ function open(){
 }
 (async()=>{
   if('serviceWorker'in navigator){
+    // When a new version arrives, switch to it, but never in the middle of a piece.
+    if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!conn||!dirty())location.reload()});
     navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>$('ready').textContent='Ready to work with no signal ✓').catch(()=>$('ready').textContent='Not ready for no-signal use yet. Reopen the app on Wi-Fi.');
     $('ready').textContent='Saving the app to this phone. Stay on Wi-Fi…';
   }
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-  try{conn=await kv('conn');cfg=await kv('cfg');visit=await kv('visit');if(visit&&visit.date!==ymd())visit=null}
+  try{conn=await kv('conn');cfg=await kv('cfg');visit=await kv('visit');if(visit&&(visit.date!==ymd()||!visit.loc))visit=null}
   catch(e){$('state').textContent='Storage blocked';toast('This phone is not letting the app save. Turn off Private Browsing.');return}
   open();
   if(conn){await restore();sync();refresh()}
