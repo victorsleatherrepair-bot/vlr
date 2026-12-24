@@ -89,6 +89,7 @@ h2{font-size:23px}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));max-width:536px;margin:auto;background:var(--hide);color:#fff;border-radius:10px;padding:15px 16px;z-index:9;font-weight:600;border-left:5px solid var(--thread)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #log h3{margin:18px 0 4px;font-size:1.05rem}
+#whoset{align-items:center;border:0;padding:0}#whoset p{margin:0;font-weight:600}#whoset[hidden],#who[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -133,7 +134,8 @@ h2{font-size:23px}
 </section>
 <section id="whobox">
   <div class="top"><h2>Client</h2><span class="ok" id="k2"></span></div>
-  <div class="picks" id="who"></div>
+  <div id="whoset" class="row"><p id="whotxt"></p><button type="button" id="whoopen"></button></div>
+  <div class="picks" id="who" hidden></div>
   <label id="clolab" class="under" hidden>Client name<input id="clo" autocomplete="off"></label>
 </section>
 <section id="repbox">
@@ -161,7 +163,7 @@ h2{font-size:23px}
 
 <script>
 'use strict';
-const VERSION='1.5'; // raise this and the number in sw.js together, every time the app changes
+const VERSION='1.6'; // raise this and the number in sw.js together, every time the app changes
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -178,7 +180,7 @@ const putPiece=p=>run('pieces','readwrite',s=>s.put(p)),delPiece=id=>run('pieces
 
 const FIELDS=['card','sku','item','other','notes','price','clo'];
 let conn=null,cfg=null,visit=null;       // key, lists from the office, current visit
-let who='',picked=new Set(),tagPhoto='',shots=[],extra={},autoWho=false,priceTouched=false,editing=null,saving=false,ocrRun=0,pieceRun=0;
+let who='',picked=new Set(),tagPhoto='',shots=[],extra={},autoWho=false,askWho=false,priceTouched=false,editing=null,saving=false,ocrRun=0,pieceRun=0;
 
 /* The rest of the tag is saved for the office's records. Nobody has to type or check it. */
 const EXTRA=['vend','dept','style','finish','color','tagDate'];
@@ -296,11 +298,20 @@ $('vdone').onclick=()=>{
 /* The client belongs to the piece and always starts empty, because pieces come in random order. */
 const client=()=>who==='*'?$('clo').value.trim():who;
 function setWho(name){who=!name?'':cfg.clients.includes(name)?name:'*';$('clo').value=who==='*'?name:''}
-function drawWho(){$('who').innerHTML=[...cfg.clients.map(c=>[c,c]),['*','Other…']].map(([v,t])=>`<button type="button" data-w="${esc(v)}" aria-pressed="${who===v}">${esc(t)}</button>`).join('');$('clolab').hidden=who!=='*'}
-$('who').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;autoWho=false;who=who===b.dataset.w?'':b.dataset.w;drawWho();if(who==='*')$('clo').focus()};
+function drawWho(){$('who').innerHTML=[...cfg.clients.map(c=>[c,c]),['*','Other…']].map(([v,t])=>`<button type="button" data-w="${esc(v)}" aria-pressed="${who===v}">${esc(t)}</button>`).join('');$('clolab').hidden=who!=='*';
+  const list=askWho||who==='*';$('who').hidden=!list;$('whoset').hidden=list;
+  $('whotxt').textContent=who?client()+(autoWho&&extra.vend?', from vendor '+extra.vend:''):'Fills in from the tag.';$('whoopen').textContent=who?'Change':'Choose by hand'}
+$('whoopen').onclick=()=>{askWho=true;drawWho()};
+$('who').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;autoWho=false;who=who===b.dataset.w?'':b.dataset.w;askWho=!who||who==='*';drawWho();if(who==='*')$('clo').focus()};
 /* What this location adds to every price. Set by the office on the Locations tab. */
+/* LSF and RSF mean the same as LAF and RAF. The tag always says LAF or RAF. */
+const fixItem=t=>t.toUpperCase().replace(/LSF/g,'LAF').replace(/RSF/g,'RAF').trim();
+/* A backrest costs less on one-arm, armless and console pieces. */
+function priceOf(x){const b=cfg.backrest;let p=x.price;
+  if(b&&x.code===b.code){const t=fixItem($('item').value).replace(/ /g,'');if(/CONSOL|CON$/.test(t))p=b.console;else if(/LAF|RAF|LAR|RAR|ARMLS|AMLS|ARMLESS/.test(t))p=b.side}
+  return p+markup()}
 const markup=()=>Number(((cfg.markups||{})[visit&&visit.loc])||0)||0;
-function drawReps(){$('reps').innerHTML=cfg.repairs.map(r=>`<button type="button" data-c="${esc(r.code)}" aria-pressed="${picked.has(r.code)}"><span>${esc(r.name)}</span><small>$${esc(r.price+markup())}</small></button>`).join('')}
+function drawReps(){$('reps').innerHTML=cfg.repairs.map(r=>`<button type="button" data-c="${esc(r.code)}" aria-pressed="${picked.has(r.code)}"><span>${esc(r.name)}</span><small>$${esc(priceOf(r))}</small></button>`).join('')}
 function marks(){
   const m=(id,ok,yes,no)=>{$(id).textContent=ok?yes:no;$(id).className='ok'+(ok?' done':'')};
   m('k1',$('card').value.trim()||$('sku').value.trim(),'Done ✓','Card # or SKU needed');m('k2',client(),'Done ✓','Choose one');
@@ -312,28 +323,30 @@ function marks(){
 const reps=()=>cfg.repairs.filter(r=>picked.has(r.code));
 function autoPrice(){
   if(priceTouched)return;
-  const l=reps().map(r=>r.price+markup());if($('other').value.trim())l.push(cfg.otherPrice+markup());
+  const l=reps().map(priceOf);if($('other').value.trim())l.push(cfg.otherPrice+markup());
   $('price').value=!l.length?'':/^add/i.test(cfg.several)?l.reduce((a,b)=>a+b,0):Math.max(...l);
 }
 $('reps').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;picked.has(c)?picked.delete(c):picked.add(c);b.setAttribute('aria-pressed',picked.has(c));autoPrice()};
-$('other').oninput=autoPrice;$('price').oninput=()=>{priceTouched=$('price').value.trim()!=='';if(!priceTouched)marks()};
+$('other').oninput=autoPrice;/* Prices change in place. Redrawing the buttons here would swallow a tap that is already under way. */
+const rePrice=()=>{cfg.repairs.forEach(x=>{const e=document.querySelector('#reps [data-c="'+x.code+'"] small');if(e)e.textContent='$'+priceOf(x)});autoPrice()};
+$('item').oninput=rePrice;$('item').onchange=()=>{$('item').value=fixItem($('item').value);rePrice();keep()};$('price').oninput=()=>{priceTouched=$('price').value.trim()!=='';if(!priceTouched)marks()};
 const dirty=()=>!!(tagPhoto||who||shots.length||picked.size||$('card').value||$('sku').value||$('other').value);
 function showTag(){$('tagimg').hidden=!tagPhoto;if(tagPhoto)$('tagimg').src=tagPhoto;else $('tagimg').removeAttribute('src');$('tagtxt').textContent=tagPhoto?'Retake the tag photo':'Photograph the tag'}
 function drawShots(){$('shots').innerHTML=shots.map((s,i)=>`<div class="th"><img src="${s}" alt="Repair photo ${i+1}"><button type="button" data-x="${i}" aria-label="Remove photo ${i+1}"></button></div>`).join('')+(shots.length<4?'<label class="btn add" aria-label="Add a repair photo"><input type="file" id="shot" accept="image/*" capture="environment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></label>':'')}
 function say(t,bad){$('ocr').textContent=t;$('ocr').className='say'+(bad?' bad':'')}
 function resetPiece(keepEdit){
-  ocrRun++;pieceRun++;if(!keepEdit)editing=null;who='';picked=new Set();tagPhoto='';shots=[];extra={};autoWho=false;priceTouched=false;showMore();
+  ocrRun++;pieceRun++;if(!keepEdit)editing=null;who='';picked=new Set();tagPhoto='';shots=[];extra={};autoWho=false;askWho=false;priceTouched=false;showMore();
   for(const k of FIELDS)$(k).value='';
   $('nums').innerHTML='';say('Get the whole tag in the picture, barcode included.');$('ptitle').textContent='Tag';$('clear').textContent='Clear';
   drawWho();drawReps();drawShots();showTag();keep();
 }
 /* The piece being typed survives if the iPhone closes the app (this can happen while the camera is open). */
 let keepT;
-function keep(){marks();clearTimeout(keepT);keepT=setTimeout(()=>setKv('draft',dirty()?{visit,editing,who,picked:[...picked],tagPhoto,shots,extra,autoWho,priceTouched,f:FIELDS.map(k=>$(k).value)}:null).catch(()=>{}),250)}
+function keep(){marks();clearTimeout(keepT);keepT=setTimeout(()=>setKv('draft',dirty()?{visit,editing,who,picked:[...picked],tagPhoto,shots,extra,autoWho,askWho,priceTouched,f:FIELDS.map(k=>$(k).value)}:null).catch(()=>{}),250)}
 async function restore(){
   const d=await kv('draft');if(!d||!d.visit)return;
   if(d.editing){const p=await getPiece(d.editing);if(!p||p.sent)return}
-  visit=d.visit;showVisit();resetPiece();editing=d.editing;who=d.who||'';picked=new Set(d.picked);tagPhoto=d.tagPhoto;shots=d.shots;extra=d.extra||{};autoWho=!!d.autoWho;priceTouched=d.priceTouched;showMore();
+  visit=d.visit;showVisit();resetPiece();editing=d.editing;who=d.who||'';picked=new Set(d.picked);tagPhoto=d.tagPhoto;shots=d.shots;extra=d.extra||{};autoWho=!!d.autoWho;askWho=!!d.askWho;priceTouched=d.priceTouched;showMore();
   FIELDS.forEach((k,i)=>$(k).value=d.f[i]||'');drawWho();drawReps();drawShots();showTag();keep();
   if(editing){$('ptitle').textContent='Fix this piece';$('clear').textContent='Delete'}
 }
@@ -346,7 +359,7 @@ $('save').onclick=async()=>{
   if(saving)return;
   const need=(t,id)=>{toast(t);$(id).scrollIntoView({block:id==='price'||id==='card'?'center':'start'});if(id!=='card'&&id!=='price')scrollBy(0,-130)};
   if(!$('card').value.trim()&&!$('sku').value.trim())return need('Enter the card # or SKU','card');
-  if(!client())return need('Choose the client for this piece','whobox');
+  if(!client()){askWho=true;drawWho();return need('Choose the client for this piece','whobox')}
   if(!picked.size&&!$('other').value.trim())return need('Tap at least one repair','repbox');
   const cn=$('card').value.trim(),sn=$('sku').value.trim();
   if(cn&&!/^7\d{7}$/.test(cn)&&!confirm('Card # '+cn+' does not look right. Card numbers have 8 digits and start with 7. Send it anyway?'))return need('Check the card # against the tag','card');
@@ -357,7 +370,7 @@ $('save').onclick=async()=>{
   try{
     const old=editing?await getPiece(editing):null,card=$('card').value.trim();
     if(!old&&card&&(await allPieces()).some(p=>p.card===card&&p.date===visit.date)&&!confirm('Card '+card+' is already on this visit. Send it again?'))return;
-    const p={id:old?old.id:uid(),made:old?old.made:Date.now(),date:visit.date,client:client(),location:visit.loc,card,sku:$('sku').value.trim(),item:$('item').value.trim().toUpperCase(),
+    const p={id:old?old.id:uid(),made:old?old.made:Date.now(),date:visit.date,client:client(),location:visit.loc,card,sku:$('sku').value.trim(),item:fixItem($('item').value).toUpperCase(),
       codes:reps().map(r=>r.code).join(','),other:$('other').value.trim(),price,notes:$('notes').value.trim(),extra,tagPhoto,repairPhotos:shots,
       label:[...reps().map(r=>r.name),$('other').value.trim()].filter(Boolean).join(', '),sent:0,error:''};
     const name=p.client;await putPiece(p);     // saved on the phone first, always
@@ -568,12 +581,12 @@ $('tag').onchange=async e=>{
     catch(x){if(me===ocrRun)say('The tag reader could not start. Type the numbers in. The photo is saved.',true);return}
     if(me!==ocrRun)return;
     // A barcode read twice is more reliable than typing, so it replaces what was there.
-    if(r.sure||!$('card').value)$('card').value=r.card||$('card').value;if(r.sure||!$('sku').value)$('sku').value=r.sku||$('sku').value;if(!$('item').value)$('item').value=r.item||'';
+    if(r.sure||!$('card').value)$('card').value=r.card||$('card').value;if(r.sure||!$('sku').value)$('sku').value=r.sku||$('sku').value;if(!$('item').value)$('item').value=r.item||'';rePrice();
     extra={};for(const k of EXTRA)if(r[k])extra[k]=r[k];showMore();
     const from=(cfg.vendors||{})[r.vend],known=from&&cfg.clients.includes(from);let note='';
-    if(known&&(!client()||autoWho)){setWho(from);autoWho=true;drawWho();note=' Client set to '+from+' from vendor '+r.vend+'.'}
-    else if(!known&&autoWho){setWho('');autoWho=false;drawWho()}
-    const clash=known&&client()!==from;if(clash)note=' Vendor '+r.vend+' on this tag is '+from+'. Check the client.';
+    if(known&&(!client()||autoWho)){setWho(from);autoWho=true;askWho=false;drawWho();note=' Client set to '+from+' from vendor '+r.vend+'.'}
+    else if(!known){if(autoWho){setWho('');autoWho=false}if(!client()){askWho=true;note=' Choose the client.'}drawWho()}
+    const clash=known&&client()!==from;if(clash){askWho=true;drawWho()}if(clash)note=' Vendor '+r.vend+' on this tag is '+from+'. Check the client.';
     $('nums').innerHTML=r.nums.filter(n=>n!==r.card&&n!==r.sku).map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('');
     keep();say((r.bar?(r.sure?'Card # and SKU read from the barcode.':'Barcode read once. Check the card # and SKU against the tag.')+($('item').value?'':' Type in the item type.'):r.card&&r.sku?'The barcode was not readable, so check every digit against the tag.':r.nums.length?'The barcode was not readable. Retake the photo, or tap a box and then the right number.':'Nothing readable. Retake it with the whole barcode in the picture, or type the numbers in.')+note,clash||(r.bar?!r.sure:!(r.card&&r.sku)));
   }catch(x){say(x.message,true)}
