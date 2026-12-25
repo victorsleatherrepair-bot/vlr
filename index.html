@@ -90,6 +90,7 @@ h2{font-size:23px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #log h3{margin:18px 0 4px;font-size:1.05rem}
 #whoset{align-items:center;border:0;padding:0}#whoset p{margin:0;font-weight:600}#whoset[hidden],#who[hidden]{display:none}
+#idimg{width:100%;max-height:200px;object-fit:contain;background:var(--bench);border-radius:8px;margin-bottom:12px;display:block}#idimg[hidden]{display:none}#noid{width:100%;margin-top:12px;min-height:52px}#noid[aria-pressed=true]{background:var(--hide);border-color:var(--hide);color:#fff}#idnums{display:flex;flex-wrap:wrap;gap:8px}#idnums:not(:empty){margin-bottom:12px}#idnums button{min-height:44px;padding:6px 14px}#addid{width:100%;min-height:48px}
 </style>
 </head>
 <body>
@@ -138,6 +139,15 @@ h2{font-size:23px}
   <div class="picks" id="who" hidden></div>
   <label id="clolab" class="under" hidden>Client name<input id="clo" autocomplete="off"></label>
 </section>
+<section id="idbox" hidden>
+  <div class="top"><h2>ID label</h2><span class="ok" id="k5"></span></div>
+  <img id="idimg" alt="ID label photo" hidden>
+  <label class="btn big" id="idbtn"><input type="file" id="idshot" accept="image/*" capture="environment"><span id="idtxt">Photograph the ID label</span></label>
+  <p class="say" id="idsay" role="status"></p>
+  <div id="idnums"></div>
+  <label>ID #<input id="idNum" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"></label>
+  <button type="button" id="noid" aria-pressed="false">No ID found</button>
+</section>
 <section id="repbox">
   <div class="top"><h2>Repairs</h2><span class="ok" id="k3"></span></div>
   <div class="picks" id="reps"></div>
@@ -146,6 +156,7 @@ h2{font-size:23px}
 <section>
   <div class="top"><h2>Repair photos</h2><span class="ok" id="k4"></span></div>
   <div id="shots"></div>
+  <button type="button" id="addid" class="under">Add an ID label</button>
 </section>
 <section>
   <div class="top"><h2>Price</h2></div>
@@ -163,7 +174,7 @@ h2{font-size:23px}
 
 <script>
 'use strict';
-const VERSION='1.6'; // raise this and the number in sw.js together, every time the app changes
+const VERSION='1.7'; // raise this and the number in sw.js together, every time the app changes
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -178,9 +189,9 @@ const kv=k=>run('kv','readonly',s=>s.get(k)),setKv=(k,v)=>run('kv','readwrite',s
 const allPieces=()=>run('pieces','readonly',s=>s.getAll()),getPiece=id=>run('pieces','readonly',s=>s.get(id));
 const putPiece=p=>run('pieces','readwrite',s=>s.put(p)),delPiece=id=>run('pieces','readwrite',s=>s.delete(id));
 
-const FIELDS=['card','sku','item','other','notes','price','clo'];
+const FIELDS=['card','sku','item','other','notes','price','clo','idNum'];
 let conn=null,cfg=null,visit=null;       // key, lists from the office, current visit
-let who='',picked=new Set(),tagPhoto='',shots=[],extra={},autoWho=false,askWho=false,priceTouched=false,editing=null,saving=false,ocrRun=0,pieceRun=0;
+let who='',picked=new Set(),tagPhoto='',shots=[],extra={},autoWho=false,askWho=false,idPhoto='',noId=false,askId=false,idRun=0,priceTouched=false,editing=null,saving=false,ocrRun=0,pieceRun=0;
 
 /* The rest of the tag is saved for the office's records. Nobody has to type or check it. */
 const EXTRA=['vend','dept','style','finish','color','tagDate'];
@@ -211,7 +222,7 @@ async function sync(loud){
       finally{busyId=null}
       if(!r.ok){lastErr=r.error;if(r.error==='key')break;await putPiece({...p,error:r.error});continue}
       // The office confirmed it, so the photos can leave the phone.
-      await putPiece({...p,sent:Date.now(),tagPhoto:'',repairPhotos:[],error:''});n++;
+      await putPiece({...p,sent:Date.now(),tagPhoto:'',idPhoto:'',repairPhotos:[],error:''});n++;
       await list();
     }
   }catch(e){lastErr=String(e&&e.message||e)}
@@ -246,7 +257,7 @@ $('log').onclick=async e=>{const b=e.target.closest('[data-edit]');if(!b)return;
   const p=await getPiece(b.dataset.edit);if(!p||p.sent)return;
   editing=p.id;visit={date:p.date,loc:p.location};showVisit();
   resetPiece(true);setWho(p.client);picked=new Set(p.codes?p.codes.split(','):[]);tagPhoto=p.tagPhoto;shots=[...p.repairPhotos];extra={...p.extra};showMore();
-  for(const k of['card','sku','item','other','notes','price'])$(k).value=p[k];priceTouched=true;
+  idPhoto=p.idPhoto||'';noId=!!p.noId;for(const k of['card','sku','item','other','notes','price','idNum'])$(k).value=p[k]||'';priceTouched=true;
   drawWho();drawReps();drawShots();showTag();keep();$('ptitle').textContent='Fix this piece';$('clear').textContent='Delete';scrollTo(0,0)};
 
 /* ---------- connect ---------- */
@@ -312,11 +323,45 @@ function priceOf(x){const b=cfg.backrest;let p=x.price;
   return p+markup()}
 const markup=()=>Number(((cfg.markups||{})[visit&&visit.loc])||0)||0;
 function drawReps(){$('reps').innerHTML=cfg.repairs.map(r=>`<button type="button" data-c="${esc(r.code)}" aria-pressed="${picked.has(r.code)}"><span>${esc(r.name)}</span><small>$${esc(priceOf(r))}</small></button>`).join('')}
+/* Some clients, such as Natuzzi, want the ID # from the maker's own label under the piece. The office sets which ones. Anyone else gets it only on request. */
+const needsId=()=>!!client()&&(cfg.idClients||['Natuzzi']).includes(client());
+function drawId(){const on=needsId()||askId||!!idPhoto||!!$('idNum').value.trim();$('idbox').hidden=!on;$('addid').hidden=on;
+  $('idimg').hidden=!idPhoto;if(idPhoto){if($('idimg').src!==idPhoto)$('idimg').src=idPhoto}else $('idimg').removeAttribute('src');
+  $('idtxt').textContent=idPhoto?'Retake the ID label photo':'Photograph the ID label';$('noid').textContent=needsId()?'No ID found':'Remove the ID label';$('noid').setAttribute('aria-pressed',needsId()&&noId);$('idbtn').classList.toggle('main',!idPhoto&&!noId)}
+function idSay(t,bad,nums){$('idsay').textContent=t;$('idsay').className='say'+(bad?' bad':'');$('idnums').innerHTML=(nums||[]).map(n=>`<button type="button" data-i="${esc(n)}">${esc(n)}</button>`).join('')}
+const okId=t=>/^[A-Z0-9][A-Z0-9 ._\/-]{3,29}$/.test(t)&&(t.match(/\d/g)||[]).length>=3&&!/^\d{8}\d\d{7}$/.test(t)&&!/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(t);
+/* Reads any maker's label: every barcode first, then the print. Best guess first. */
+async function readId(i){
+  await getBar();const long=Math.max(i.naturalWidth,i.naturalHeight),bars=[];
+  for(const[max,deg]of[[2400,0],[3400,0],[1700,0],[2400,8],[2400,-8],[2400,20],[2400,-20],[2400,45],[1200,0]]){
+    if(max>long*1.6)continue;let c=draw(i,max,long<1700);if(deg)c=turn(c,deg);
+    const d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height);
+    for(const x of await ZXingWASM.readBarcodes(d,{formats:['Code128','Code39','Code93','Codabar','ITF','EAN13','UPCA','QRCode','DataMatrix','PDF417'],tryHarder:true,tryRotate:true,maxNumberOfSymbols:8})){
+      const t=String(x.text||'').trim().toUpperCase();if(x.isValid!==false&&okId(t)&&!bars.some(b=>b.t===t))bars.push({t,low:/EAN|UPC/i.test(x.format)})}
+    if(bars.some(b=>!b.low))break}
+  bars.sort((a,b)=>a.low-b.low);const list=bars.map(b=>b.t);
+  if(list.length)return{list,bar:true,sure:bars.filter(b=>!b.low).length===1};
+  const named=[],rest=[];
+  for(const deg of[0,180]){const t=await ocr(sharpen(deg?turn(draw(i,2400),180):draw(i,2400)),'11'),k=ocr.sure;
+    for(const m of t.matchAll(/(?:\bI\.?D\.?|SERIAL|S\/N|\bSN|MATRICOLA|\bLOT(?:TO)?)\s*(?:NO|NUMBER|NUM|CODE|#)?\s*[.:#]*\s*([A-Z0-9][A-Z0-9\/-]{4,29})/g))if(okId(m[1])&&!named.includes(m[1]))named.push(m[1]);
+    if(k>35)for(const w of t.match(/[A-Z0-9][A-Z0-9\/-]{5,29}/g)||[])if(okId(w)&&!named.includes(w)&&!rest.includes(w))rest.push(w);
+    if(named.length||rest.length)break}
+  return{list:[...named,...rest].slice(0,6),bar:false,sure:named.length===1||(!named.length&&rest.length===1)}}
+$('idshot').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const me=++idRun;
+  try{const i=await loadImg(f);if(me!==idRun)return;idPhoto=small(i,1400,.72);noId=false;drawId();keep();idSay('Reading the ID label…');
+    let x={list:[]};try{x=await readId(i)}catch(y){console.warn(y)}if(me!==idRun)return;
+    if(x.sure)$('idNum').value=x.list[0];
+    idSay(!x.list.length?'Could not read the ID #. Retake it closer, or type it in. The photo is saved.':x.sure?(x.bar?'ID # read from the barcode.':'ID # read from the print. Check it against the label.'):'Tap the ID #, or type it in.',!x.sure||!x.bar,x.sure?x.list.slice(1):x.list);drawId();keep()
+  }catch(y){idSay(y.message,true)}};
+$('idnums').onclick=e=>{const b=e.target.closest('[data-i]');if(b){$('idNum').value=b.dataset.i;noId=false;drawId()}};
+$('noid').onclick=()=>{idRun++;idPhoto='';$('idNum').value='';idSay('');askId=false;noId=needsId()&&!noId;drawId()};
+$('idNum').oninput=()=>{if($('idNum').value.trim())noId=false;askId=true;drawId()};
+$('addid').onclick=()=>{askId=true;drawId();$('idbox').scrollIntoView({block:'center'})};
 function marks(){
   const m=(id,ok,yes,no)=>{$(id).textContent=ok?yes:no;$(id).className='ok'+(ok?' done':'')};
   m('k1',$('card').value.trim()||$('sku').value.trim(),'Done ✓','Card # or SKU needed');m('k2',client(),'Done ✓','Choose one');
   const n=picked.size+($('other').value.trim()?1:0);m('k3',n,n+' chosen ✓','Tap all that apply');
-  m('k4',shots.length,shots.length+' of 4','Optional, up to 4');$('tagbox').classList.toggle('has',!!tagPhoto);
+  m('k4',shots.length,shots.length+' of 4','Optional, up to 4');$('tagbox').classList.toggle('has',!!tagPhoto);m('k5',$('idNum').value.trim()||noId,noId?'No ID':'Done ✓',idPhoto?'Photo only':'Optional');drawId();
   const several=n>1&&!/^add/i.test(cfg.several);
   $('pnote').textContent=!n?'Fills in when you choose a repair.':priceTouched?'You set this price.':several?'Charged once, at the highest repair. Tap to change it.':'Tap to change it.';
 }
@@ -330,23 +375,23 @@ $('reps').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=
 $('other').oninput=autoPrice;/* Prices change in place. Redrawing the buttons here would swallow a tap that is already under way. */
 const rePrice=()=>{cfg.repairs.forEach(x=>{const e=document.querySelector('#reps [data-c="'+x.code+'"] small');if(e)e.textContent='$'+priceOf(x)});autoPrice()};
 $('item').oninput=rePrice;$('item').onchange=()=>{$('item').value=fixItem($('item').value);rePrice();keep()};$('price').oninput=()=>{priceTouched=$('price').value.trim()!=='';if(!priceTouched)marks()};
-const dirty=()=>!!(tagPhoto||who||shots.length||picked.size||$('card').value||$('sku').value||$('other').value);
+const dirty=()=>!!(tagPhoto||idPhoto||$('idNum').value||who||shots.length||picked.size||$('card').value||$('sku').value||$('other').value);
 function showTag(){$('tagimg').hidden=!tagPhoto;if(tagPhoto)$('tagimg').src=tagPhoto;else $('tagimg').removeAttribute('src');$('tagtxt').textContent=tagPhoto?'Retake the tag photo':'Photograph the tag'}
 function drawShots(){$('shots').innerHTML=shots.map((s,i)=>`<div class="th"><img src="${s}" alt="Repair photo ${i+1}"><button type="button" data-x="${i}" aria-label="Remove photo ${i+1}"></button></div>`).join('')+(shots.length<4?'<label class="btn add" aria-label="Add a repair photo"><input type="file" id="shot" accept="image/*" capture="environment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></label>':'')}
 function say(t,bad){$('ocr').textContent=t;$('ocr').className='say'+(bad?' bad':'')}
 function resetPiece(keepEdit){
-  ocrRun++;pieceRun++;if(!keepEdit)editing=null;who='';picked=new Set();tagPhoto='';shots=[];extra={};autoWho=false;askWho=false;priceTouched=false;showMore();
+  ocrRun++;pieceRun++;if(!keepEdit)editing=null;who='';picked=new Set();tagPhoto='';shots=[];extra={};autoWho=false;askWho=false;idPhoto='';noId=false;askId=false;idRun++;idSay('');priceTouched=false;showMore();
   for(const k of FIELDS)$(k).value='';
   $('nums').innerHTML='';say('Get the whole tag in the picture, barcode included.');$('ptitle').textContent='Tag';$('clear').textContent='Clear';
   drawWho();drawReps();drawShots();showTag();keep();
 }
 /* The piece being typed survives if the iPhone closes the app (this can happen while the camera is open). */
 let keepT;
-function keep(){marks();clearTimeout(keepT);keepT=setTimeout(()=>setKv('draft',dirty()?{visit,editing,who,picked:[...picked],tagPhoto,shots,extra,autoWho,askWho,priceTouched,f:FIELDS.map(k=>$(k).value)}:null).catch(()=>{}),250)}
+function keep(){marks();clearTimeout(keepT);keepT=setTimeout(()=>setKv('draft',dirty()?{visit,editing,who,picked:[...picked],tagPhoto,shots,extra,autoWho,askWho,idPhoto,noId,askId,priceTouched,f:FIELDS.map(k=>$(k).value)}:null).catch(()=>{}),250)}
 async function restore(){
   const d=await kv('draft');if(!d||!d.visit)return;
   if(d.editing){const p=await getPiece(d.editing);if(!p||p.sent)return}
-  visit=d.visit;showVisit();resetPiece();editing=d.editing;who=d.who||'';picked=new Set(d.picked);tagPhoto=d.tagPhoto;shots=d.shots;extra=d.extra||{};autoWho=!!d.autoWho;askWho=!!d.askWho;priceTouched=d.priceTouched;showMore();
+  visit=d.visit;showVisit();resetPiece();editing=d.editing;who=d.who||'';picked=new Set(d.picked);tagPhoto=d.tagPhoto;shots=d.shots;extra=d.extra||{};autoWho=!!d.autoWho;askWho=!!d.askWho;idPhoto=d.idPhoto||'';noId=!!d.noId;askId=!!d.askId;priceTouched=d.priceTouched;showMore();
   FIELDS.forEach((k,i)=>$(k).value=d.f[i]||'');drawWho();drawReps();drawShots();showTag();keep();
   if(editing){$('ptitle').textContent='Fix this piece';$('clear').textContent='Delete'}
 }
@@ -366,12 +411,13 @@ $('save').onclick=async()=>{
   if(sn&&!/^\d{7}$/.test(sn)&&!confirm('SKU '+sn+' does not look right. SKUs have 7 digits. Send it anyway?'))return need('Check the SKU against the tag','card');
   const price=Number($('price').value.replace(/[$,]/g,''));
   if(!(price>=0)||$('price').value.trim()==='')return need('Check the price','price');
+  if(needsId()&&!$('idNum').value.trim()&&!idPhoto&&!noId){if(!confirm('No ID # for this '+client()+' piece. Send it as "No ID found"?'))return need('Photograph the ID label','idbox');noId=true}
   saving=true;$('save').disabled=true;
   try{
     const old=editing?await getPiece(editing):null,card=$('card').value.trim();
     if(!old&&card&&(await allPieces()).some(p=>p.card===card&&p.date===visit.date)&&!confirm('Card '+card+' is already on this visit. Send it again?'))return;
     const p={id:old?old.id:uid(),made:old?old.made:Date.now(),date:visit.date,client:client(),location:visit.loc,card,sku:$('sku').value.trim(),item:fixItem($('item').value).toUpperCase(),
-      codes:reps().map(r=>r.code).join(','),other:$('other').value.trim(),price,notes:$('notes').value.trim(),extra,tagPhoto,repairPhotos:shots,
+      codes:reps().map(r=>r.code).join(','),other:$('other').value.trim(),price,notes:$('notes').value.trim(),extra,idNum:$('idNum').value.trim().toUpperCase(),idPhoto,noId:needsId()&&noId,tagPhoto,repairPhotos:shots,
       label:[...reps().map(r=>r.name),$('other').value.trim()].filter(Boolean).join(', '),sent:0,error:''};
     const name=p.client;await putPiece(p);     // saved on the phone first, always
     resetPiece();await list();scrollTo(0,0);toast(name+' piece saved. Ready for the next one.');sync();
