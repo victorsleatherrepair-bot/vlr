@@ -174,7 +174,7 @@ h2{font-size:23px}
 
 <script>
 'use strict';
-const VERSION='1.7'; // raise this and the number in sw.js together, every time the app changes
+const VERSION='1.8'; // raise this and the number in sw.js together, every time the app changes
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -317,10 +317,11 @@ $('who').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;autoWho=f
 /* What this location adds to every price. Set by the office on the Locations tab. */
 /* LSF and RSF mean the same as LAF and RAF. The tag always says LAF or RAF. */
 const fixItem=t=>t.toUpperCase().replace(/LSF/g,'LAF').replace(/RSF/g,'RAF').trim();
-/* A backrest costs less on one-arm, armless and console pieces. */
-function priceOf(x){const b=cfg.backrest;let p=x.price;
-  if(b&&x.code===b.code){const t=fixItem($('item').value).replace(/ /g,'');if(/CONSOL|CON$/.test(t))p=b.console;else if(/LAF|RAF|LAR|RAR|ARMLS|AMLS|ARMLESS/.test(t))p=b.side}
-  return p+markup()}
+/* Some repairs have their own price for chairs and consoles. The office sets both on the Settings tab. */
+function kind(){const t=fixItem($('item').value).replace(/ /g,'');
+  if(/CONSOL|CON$/.test(t))return'console';if(/SOFA|LOVE|LVST|LVS|CHAISE|CHSE|WEDGE|WDG|CORNER|CRNR|OTTO|SECT/.test(t))return'';
+  return/CHAIR|CHR|REC|RCL|ARML|AMLS|LAF|RAF|LAR|RAR/.test(t)?'chair':''}
+function priceOf(x){const k=kind(),p=k?x[k]:null;return(p===null||p===undefined?x.price:p)+markup()}
 const markup=()=>Number(((cfg.markups||{})[visit&&visit.loc])||0)||0;
 function drawReps(){$('reps').innerHTML=cfg.repairs.map(r=>`<button type="button" data-c="${esc(r.code)}" aria-pressed="${picked.has(r.code)}"><span>${esc(r.name)}</span><small>$${esc(priceOf(r))}</small></button>`).join('')}
 /* Some clients, such as Natuzzi, want the ID # from the maker's own label under the piece. The office sets which ones. Anyone else gets it only on request. */
