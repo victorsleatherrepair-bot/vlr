@@ -92,6 +92,7 @@ h2{font-size:23px}
 #whoset{align-items:center;border:0;padding:0}#whoset p{margin:0;font-weight:600}#whoset[hidden],#who[hidden]{display:none}
 #idimg{width:100%;max-height:200px;object-fit:contain;background:var(--bench);border-radius:8px;margin-bottom:12px;display:block}#idimg[hidden]{display:none}#noid{width:100%;margin-top:12px;min-height:52px}#noid[aria-pressed=true]{background:var(--hide);border-color:var(--hide);color:#fff}#idnums{display:flex;flex-wrap:wrap;gap:8px}#idnums:not(:empty){margin-bottom:12px}#idnums button{min-height:44px;padding:6px 14px}#addid{width:100%;min-height:48px}
 #nofee{width:100%;min-height:52px}#nofee[aria-pressed=true]{background:var(--hide);border-color:var(--hide);color:#fff}#freebox .picks button{min-height:52px}.row small.bad{color:var(--red)}
+#daybtn{width:100%;min-height:56px;margin:4px 0 12px}#day:not(:empty){border:2px solid var(--moss);border-radius:10px;padding:4px 14px 10px;margin-bottom:14px}#day.todo{border-color:#c77f1e}#day h3{margin:12px 0 4px}#day p{margin:4px 0}#day .row small.bad{font-weight:600}
 </style>
 </head>
 <body>
@@ -170,7 +171,7 @@ h2{font-size:23px}
 </section>
 </div>
 
-<div class="sheet pad"><div class="top" style="margin-bottom:6px"><h2>Pieces</h2></div><p id="sum"></p><p class="say" id="logmsg" style="margin-top:0"></p><div id="log"></div></div>
+<div class="sheet pad"><div class="top" style="margin-bottom:6px"><h2>Pieces</h2></div><p id="sum"></p><button type="button" id="daybtn">Check my day</button><div id="day"></div><p class="say" id="logmsg" style="margin-top:0"></p><div id="log"></div></div>
 <div class="foot"><p class="say" id="ready"></p><button type="button" id="again">Update lists and prices</button></div>
 </div>
 </main>
@@ -179,7 +180,7 @@ h2{font-size:23px}
 
 <script>
 'use strict';
-const VERSION='1.9'; // raise this and the number in sw.js together, every time the app changes
+const VERSION='2.0'; // raise this and the number in sw.js together, every time the app changes
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -251,21 +252,42 @@ async function list(){
   for(const p of all)if(old(p))await delPiece(p.id);
   waiting=ps.filter(p=>!p.sent).length;state();
   $('logmsg').textContent=!ps.length?'Nothing yet.':lastErr==='key'?'The setup key was replaced. Ask the office for the new one.':waiting?waiting+' waiting. They send by themselves when there is signal and this app is open. To send now, tap the gold button at the top.':'Everything here has reached the office.';
-  const day=visit?visit.date:ymd(),n={};ps.filter(p=>p.date===day&&p.change!=='remove').forEach(p=>n[p.client]=(n[p.client]||0)+1);
+  const day=visit?visit.date:ymd(),n={};ps.filter(p=>p.date===day&&p.change!=='remove'&&!/ took /.test(p.locked||'')).forEach(p=>n[p.client]=(n[p.client]||0)+1);
   $('sum').textContent=Object.keys(n).length?us(day)+': '+Object.entries(n).map(([k,v])=>k+' '+v).join(', '):'';
   const row=p=>`<div class="row"><div><b>${esc(p.client)}</b><small>Card ${esc(p.card||'none')}, ${p.free?'not charged':'$'+esc(p.price)}</small><small>${esc(p.free||p.label)}</small><small>${esc(us(p.date))}</small>${p.error&&!p.sent?`<small style="color:var(--red)">${esc(p.error)}</small>`:''}${p.locked?`<small class="bad">${esc(p.locked)}</small>`:''}</div>${p.change==='remove'?'<span class="tag w">Removing</span>':(p.locked?'':`<button type="button" data-edit="${esc(p.id)}">Fix</button>`)+(p.sent?'<span class="tag">Sent ✓</span>':'<span class="tag w">'+(p.change?'Fix waiting':'Waiting')+'</span>')}</div>`;
   const wait=ps.filter(p=>!p.sent),done=ps.filter(p=>p.sent).slice(0,60);
   $('log').innerHTML=(wait.length?'<h3>Waiting to send</h3>'+wait.map(row).join(''):'')+(done.length?'<h3>Sent to the office</h3><p class="say" style="margin-top:0">Tap Fix to change a piece, not charge for it, or remove it. This works until the office makes the invoice. Pieces leave this list after 7 days.</p>'+done.map(row).join(''):'');
 }
+/* Before he leaves: asks the office what it really has for the day, and points out anything missing. */
+const missing=p=>[!p.item&&'No item type',!p.card&&'No card #',!p.sku&&'No SKU',!p.tag&&'No tag photo',!p.photos&&'No repair photo',!p.style&&'Vendor style not read. Retake the tag if you can',!p.free&&!p.price&&'No price'].filter(Boolean);
+$('daybtn').onclick=async()=>{const b=$('daybtn'),day=visit?visit.date:ymd(),box=$('day');if(b.disabled)return;b.disabled=true;b.textContent='Checking…';
+  try{
+    await sync();const r=await call({action:'day',date:day});if(!r.ok)throw new Error(r.error==='key'?'The setup key was replaced. Ask the office for the new one.':r.error);
+    const mine=(await allPieces()).filter(p=>p.date===day),at=new Map(r.pieces.map(p=>[p.id,p])),stuck=mine.filter(p=>!p.sent),gone=mine.filter(p=>p.sent&&!at.has(p.id));
+    for(const p of mine){const o=at.get(p.id);if(!p.sent)continue; // the office may have corrected something, so the phone learns it
+      if(!o){if(!p.locked)await putPiece({...p,locked:'The office took this piece out of the Logbook.'});continue}
+      await putPiece({...p,client:o.client,card:o.card,sku:o.sku,item:o.item,codes:o.codes,other:o.other,price:o.free?p.price:o.price,free:o.free?p.free||'Not charged':'',label:o.codes.split(',').map(c=>(cfg.repairs.find(x=>x.code===c.trim())||{}).name).concat(o.other).filter(Boolean).join(', ')||p.label})}
+    const local=new Set(mine.filter(p=>p.sent).map(p=>p.id)),n={};r.pieces.forEach(p=>n[p.client]=(n[p.client]||0)+1);const todo=r.pieces.filter(p=>missing(p).length),free=r.pieces.filter(p=>p.free).length,k=r.pieces.length;
+    box.className=todo.length||stuck.length?'todo':'';
+    box.innerHTML=`<h3>${us(day)}: the office has ${k} piece${k===1?'':'s'}</h3><p>${esc(Object.entries(n).map(([c,v])=>c+' '+v).join(', '))}</p>`+(free?`<p class="say">${free} not charged</p>`:'')
+      +(stuck.length?`<p><b>${stuck.length} still on this phone.</b> Stay on Wi-Fi until the top says All sent, then check again.</p>`:'')+(gone.length?`<p class="say">${gone.length} taken out by the office: card ${esc(gone.map(p=>p.card||'none').join(', '))}</p>`:'')
+      +(todo.length?`<h3>${todo.length} to look at</h3>`+todo.map(p=>`<div class="row"><div><b>${esc(p.client)}</b><small>Card ${esc(p.card||'none')}</small><small class="bad">${esc(missing(p).join('. '))}</small></div>${local.has(p.id)?`<button type="button" data-edit="${esc(p.id)}">Fix</button>`:''}</div>`).join(''):k&&!stuck.length?'<p><b>Nothing is missing. ✓</b></p>':'')
+      +(k?'<p class="say">Count your cards. If the number does not match, a piece was not entered.</p>':'');
+    await list()}
+  catch(e){box.className='todo';box.innerHTML=`<p>${esc(e instanceof TypeError||e.name==='AbortError'?'Could not reach the office. Your pieces are safe on this phone. Check again when you have signal.':e.message)}</p>`}
+  finally{b.disabled=false;b.textContent='Check my day'}};
+$('day').onclick=e=>fixIt(e);
 $('state').onclick=()=>{if(conn){toast(waiting?'Sending…':'Nothing is waiting');sync(true)}};
-$('log').onclick=async e=>{const b=e.target.closest('[data-edit]');if(!b)return;
+$('log').onclick=e=>fixIt(e);
+async function fixIt(e){const b=e.target.closest('[data-edit]');if(!b)return;
   if(busyId===b.dataset.edit){toast('That piece is being sent right now');return}
   if(dirty()&&!confirm('Drop the piece you are working on?'))return;
   const p=await getPiece(b.dataset.edit);if(!p||p.locked||p.change==='remove')return;
   if(!back)back={v:visit};editing=p.id;visit={date:p.date,loc:p.location};showVisit();
   resetPiece(true);setWho(p.client);picked=new Set(p.codes?p.codes.split(','):[]);tagPhoto=p.tagPhoto;shots=[...p.repairPhotos];extra={...p.extra};showMore();
-  idPhoto=p.idPhoto||'';noId=!!p.noId;for(const k of['card','sku','item','other','notes','price','idNum'])$(k).value=p[k]||'';priceTouched=true;
-  isFree=!!p.free;$('free').value=p.free||'';drawWho();drawReps();drawShots();showTag();keep();fixing(p);scrollTo(0,0)};
+  idPhoto=p.idPhoto||'';noId=!!p.noId;for(const k of['card','sku','item','other','notes','price','idNum'])$(k).value=p[k]||'';
+  priceTouched=false;autoPrice();if(Number($('price').value)!==Number(p.price)){$('price').value=p.price;priceTouched=true} // the price follows a corrected item type or repair, unless he typed his own
+  isFree=!!p.free;$('free').value=p.free||'';drawWho();drawReps();drawShots();showTag();keep();fixing(p);$('day').innerHTML='';scrollTo(0,0)}
 const atOffice=p=>!!(p&&(p.sent||p.change));
 function fixing(p){$('ptitle').textContent='Fix this piece';$('clear').textContent=atOffice(p)?'Remove':'Delete';$('save').textContent=atOffice(p)?'Send the fix':'Send piece';if(atOffice(p))say('The office already has the photos for this piece. Take a photo only to add one, or to replace the tag photo.')}
 
@@ -436,6 +458,7 @@ $('save').onclick=async()=>{
   if(!client()){askWho=true;drawWho();return need('Choose the client for this piece','whobox')}
   if(isFree&&!$('free').value.trim())return need('Say why it is not charged','nofee');
   if(!isFree&&!picked.size&&!$('other').value.trim())return need('Tap at least one repair','repbox');
+  if(!isFree&&!$('item').value.trim()&&!confirm('The item type is blank. The price depends on it, and it prints on the invoice. Send it anyway?'))return need('Type the item type, or retake the tag photo','card');
   const cn=$('card').value.trim(),sn=$('sku').value.trim();
   if(cn&&!/^7\d{7}$/.test(cn)&&!confirm('Card # '+cn+' does not look right. Card numbers have 8 digits and start with 7. Send it anyway?'))return need('Check the card # against the tag','card');
   if(sn&&!/^\d{7}$/.test(sn)&&!confirm('SKU '+sn+' does not look right. SKUs have 7 digits. Send it anyway?'))return need('Check the SKU against the tag','card');
@@ -666,7 +689,7 @@ $('tag').onchange=async e=>{
     else if(!known){if(autoWho){setWho('');autoWho=false}if(!client()){askWho=true;note=' Choose the client.'}drawWho()}
     const clash=known&&client()!==from;if(clash){askWho=true;drawWho()}if(clash)note=' Vendor '+r.vend+' on this tag is '+from+'. Check the client.';
     $('nums').innerHTML=r.nums.filter(n=>n!==r.card&&n!==r.sku).map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('');
-    keep();say((r.bar?(r.sure?'Card # and SKU read from the barcode.':'Barcode read once. Check the card # and SKU against the tag.')+($('item').value?'':' Type in the item type.'):r.card&&r.sku?'The barcode was not readable, so check every digit against the tag.':r.nums.length?'The barcode was not readable. Retake the photo, or tap a box and then the right number.':'Nothing readable. Retake it with the whole barcode in the picture, or type the numbers in.')+note,clash||(r.bar?!r.sure:!(r.card&&r.sku)));
+    keep();say((r.bar?(r.sure?'Card # and SKU read from the barcode.':'Barcode read once. Check the card # and SKU against the tag.')+($('item').value?'':' The item type is missing. If the tag is cut off, retake the photo. If not, type it in.'):r.card&&r.sku?'The barcode was not readable, so check every digit against the tag.':r.nums.length?'The barcode was not readable. Retake the photo, or tap a box and then the right number.':'Nothing readable. Retake it with the whole barcode in the picture, or type the numbers in.')+note,clash||(r.bar?!r.sure:!(r.card&&r.sku)));
   }catch(x){say(x.message,true)}
 };
 let box='card';for(const k of['card','sku'])$(k).onfocus=()=>box=k;
